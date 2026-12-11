@@ -184,7 +184,7 @@ const SKELETON_SCALE = 3;
 const SPAWN_INTERVAL = 0.8;
 
 // Velocidade dos inimigos (Loury)
-const ENEMY_SPEED = 150;
+let ENEMY_SPEED = 150;
 
 // Criação dos esqueletos (Loury)
 function spawnEnemy() {
@@ -261,9 +261,19 @@ function spawnEnemy() {
     });
 }
 
-// Surgimento automático dos esqueletos (Loury)
-k.loop(SPAWN_INTERVAL, () => {
-    spawnEnemy();
+// Dificuldade progressiva (Mateus)
+let enemySpawnTimer = 0;
+let currentSpawnInterval = SPAWN_INTERVAL;
+
+k.onUpdate(() => {
+    if (gameOver) return;
+
+    enemySpawnTimer += k.dt();
+
+    if (enemySpawnTimer >= currentSpawnInterval) {
+        enemySpawnTimer -= currentSpawnInterval;
+        spawnEnemy();
+    }
 });
 
 // Configurações dos disparos (Mateus)
@@ -621,4 +631,105 @@ k.onUpdate(() => {
             break;
         }
     }
+});
+// Configurações do temporizador (Loury)
+const MATCH_DURATION = 180;
+
+let elapsedTime = 0;
+let remainingTime = MATCH_DURATION;
+
+// Cronômetro da partida (Loury)
+const timerText = k.add([
+    k.text("03:00", { size: 36 }),
+    k.pos(GAME_WIDTH / 2, 20),
+    k.anchor("top"),
+    k.color(255, 255, 255),
+    k.z(100),
+]);
+
+// Objetivo da partida (Loury)
+k.add([
+    k.text("Sobreviva!", { size: 18 }),
+    k.pos(GAME_WIDTH / 2, 65),
+    k.anchor("top"),
+    k.color(200, 200, 200),
+    k.z(100),
+]);
+
+// Formatação do tempo (Loury)
+function formatTime(seconds) {
+    const total = Math.ceil(seconds);
+
+    const minutes = Math.floor(total / 60);
+    const secs = total % 60;
+
+    return String(minutes).padStart(2, "0") + ":" +
+        String(secs).padStart(2, "0");
+}
+
+// Atualização do temporizador (Loury)
+k.onUpdate(() => {
+    if (gameOver) return;
+
+    elapsedTime += k.dt();
+
+    remainingTime = Math.max(
+        0, MATCH_DURATION - elapsedTime
+    );
+
+    timerText.text = formatTime(remainingTime);
+
+    // Dificuldade progressiva (Loury)
+    const difficulty = Math.min(
+        5, Math.floor(elapsedTime / 30)
+    );
+
+    ENEMY_SPEED = 150 + difficulty * 10;
+
+    currentSpawnInterval = Math.max(
+        0.3, SPAWN_INTERVAL - difficulty * 0.1
+    );
+
+    // Alerta nos últimos 30 segundos (Loury)
+    if (remainingTime <= 30) {
+        timerText.color = k.rgb(255, 60, 60);
+    }
+
+    // Vitória ao terminar o tempo (Loury)
+    if (remainingTime <= 0) {
+        gameOver = true;
+        k.go("victory");
+    }
+});
+
+// Tela provisória de vitória (Loury)
+k.scene("victory", () => {
+    k.add([
+        k.text("VITORIA!", { size: 64 }),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 100),
+        k.anchor("center"),
+        k.color(50, 220, 100),
+    ]);
+
+    k.add([
+        k.text("Voce sobreviveu!", { size: 32 }),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20),
+        k.anchor("center"),
+    ]);
+
+    k.add([
+        k.text("Eliminações: " + kills, { size: 28 }),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40),
+        k.anchor("center"),
+    ]);
+
+    k.add([
+        k.text("Pressione R para reiniciar", { size: 24 }),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 110),
+        k.anchor("center"),
+    ]);
+
+    k.onKeyPress("r", () => {
+        window.location.reload();
+    });
 });
