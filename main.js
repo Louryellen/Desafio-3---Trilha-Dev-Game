@@ -265,3 +265,61 @@ function spawnEnemy() {
 k.loop(SPAWN_INTERVAL, () => {
     spawnEnemy();
 });
+<<<<<<< HEAD
+=======
+
+// Configurações dos disparos (Mateus)
+const ATTACK_INTERVAL = 1.5;
+const BULLET_SPEED = 400;
+
+// Identificação do inimigo mais próximo (Mateus)
+function getNearestEnemy() {
+    const enemies = k.get("enemy");
+
+    let nearest = null;
+    let minDistance = Infinity;
+
+    for (const enemy of enemies) {
+        const distance = player.pos.dist(enemy.pos);
+
+        if (distance < minDistance) {
+            minDistance = distance;
+            nearest = enemy;
+        }
+    }
+
+    return nearest;
+}
+
+// Criação dos projéteis (Mateus)
+function shoot() {
+    const target = getNearestEnemy();
+
+    if (!target) return;
+
+    const difference = target.pos.sub(player.pos);
+
+    if (difference.x === 0 && difference.y === 0) {
+        return;
+    }
+
+    const direction = difference.unit();
+
+    k.add([
+        k.circle(6),
+        k.pos(player.pos.x, player.pos.y),
+        k.color(255, 220, 50),
+        k.anchor("center"),
+        k.area(),
+        k.move(direction, BULLET_SPEED),
+        k.opacity(1),
+        k.lifespan(3),
+        "bullet",
+    ]);
+}
+
+// Disparos automáticos (Mateus)
+k.loop(ATTACK_INTERVAL, () => {
+    shoot();
+});
+>>>>>>> 3525abaaaed242e38445725f294d2c1aecfa9037
