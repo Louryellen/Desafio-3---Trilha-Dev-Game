@@ -41,6 +41,17 @@ k.loadSprite("player_walk",
     { sliceX: 4, sliceY: 8 }
 );
 
+// Carregamento dos esqueletos (Loury)
+k.loadSprite("skeleton_walk", "./Sprites/Skeleton/walk.png", {
+    sliceX: 4,
+    sliceY: 3,
+});
+
+k.loadSprite("skeleton_death", "./Sprites/Skeleton/death.png", {
+    sliceX: 4,
+    sliceY: 3,
+});
+
 // Criação do personagem e colisão (Mateus)
 const player = k.add([
     k.rect(40, 40),
@@ -166,4 +177,91 @@ k.onUpdate(() => {
         playerIdle.opacity = 1;
         playerWalk.opacity = 0;
     }
+});
+
+// Configurações dos inimigos (Loury)
+const SKELETON_SCALE = 3;
+const SPAWN_INTERVAL = 0.8;
+
+// Velocidade dos inimigos (Loury)
+const ENEMY_SPEED = 150;
+
+// Criação dos esqueletos (Loury)
+function spawnEnemy() {
+    const side = k.randi(0, 4);
+    let x, y;
+
+    // Define em qual extremidade o inimigo aparece (Loury)
+    if (side === 0) {
+        x = k.rand(0, k.width());
+        y = 0;
+    } else if (side === 1) {
+        x = k.width();
+        y = k.rand(0, k.height());
+    } else if (side === 2) {
+        x = k.rand(0, k.width());
+        y = k.height();
+    } else {
+        x = 0;
+        y = k.rand(0, k.height());
+    }
+
+    // Colisão invisível do inimigo (Loury)
+    const enemy = k.add([
+        k.rect(30, 30),
+        k.pos(x, y),
+        k.anchor("center"),
+        k.opacity(0),
+        k.area(),
+        "enemy",
+    ]);
+
+    // Aparência do esqueleto (Loury)
+    const visual = k.add([
+        k.sprite("skeleton_walk"),
+        k.pos(x, y),
+        k.anchor("center"),
+        k.scale(SKELETON_SCALE),
+        k.z(8),
+    ]);
+
+    enemy.visual = visual;
+    enemy.animationRow = 0;
+
+    // Tempo de animação dos esqueletos (Mateus)
+    let enemyAnimationTime = 0;
+
+    // Perseguição e animação dos esqueletos (Mateus)
+    enemy.onUpdate(() => {
+
+        const dx = player.pos.x - enemy.pos.x;
+        const dy = player.pos.y - enemy.pos.y;
+
+        // Orientação dos esqueletos
+        if (Math.abs(dx) > Math.abs(dy)) {
+            enemy.animationRow = 1;
+            visual.flipX = dx < 0;
+        } else {
+            enemy.animationRow = dy >= 0 ? 0 : 2;
+            visual.flipX = false;
+        }
+
+        // Perseguição do jogador
+        enemy.moveTo(player.pos, ENEMY_SPEED);
+
+        // Sincronização do sprite com a colisão
+        visual.pos.x = enemy.pos.x;
+        visual.pos.y = enemy.pos.y;
+
+        // Animação de caminhada
+        enemyAnimationTime += k.dt();
+
+        visual.frame = enemy.animationRow * 4 +
+            Math.floor(enemyAnimationTime * 8) % 4;
+    });
+}
+
+// Surgimento automático dos esqueletos (Loury)
+k.loop(SPAWN_INTERVAL, () => {
+    spawnEnemy();
 });
