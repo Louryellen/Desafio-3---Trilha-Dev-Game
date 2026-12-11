@@ -265,8 +265,6 @@ function spawnEnemy() {
 k.loop(SPAWN_INTERVAL, () => {
     spawnEnemy();
 });
-<<<<<<< HEAD
-=======
 
 // Configurações dos disparos (Mateus)
 const ATTACK_INTERVAL = 1.5;
@@ -322,4 +320,172 @@ function shoot() {
 k.loop(ATTACK_INTERVAL, () => {
     shoot();
 });
->>>>>>> 3525abaaaed242e38445725f294d2c1aecfa9037
+
+// Contador de eliminações (Loury)
+let kills = 0;
+
+const killText = k.add([
+    k.text("Eliminações: 0", { size: 24 }),
+    k.pos(20, 20),
+    k.color(255, 255, 255),
+    k.z(100),
+]);
+
+// Morte dos esqueletos (Loury)
+function enemyDeath(enemy) {
+    const row = enemy.animationRow;
+
+    const death = k.add([
+        k.sprite("skeleton_death", { frame: row * 4 }),
+        k.pos(enemy.pos.x, enemy.pos.y),
+        k.anchor("center"),
+        k.scale(SKELETON_SCALE),
+        k.z(2),
+    ]);
+
+    death.flipX = enemy.visual.flipX;
+
+    // Animação de morte (Loury)
+    let deathTime = 0;
+
+    death.onUpdate(() => {
+        deathTime += k.dt();
+
+        const frame = Math.floor(deathTime * 8);
+
+        if (frame >= 4) {
+            k.destroy(death);
+            return;
+        }
+
+        death.frame = row * 4 + frame;
+    });
+
+    // Remoção do inimigo (Loury)
+    k.destroy(enemy.visual);
+    k.destroy(enemy);
+}
+
+// Colisão entre projéteis e inimigos (Loury)
+k.onCollide("bullet", "enemy", (bullet, enemy) => {
+    if (!bullet.exists() || !enemy.exists()) {
+        return;
+    }
+
+    k.destroy(bullet);
+    enemyDeath(enemy);
+
+    kills++;
+    killText.text = "Eliminações: " + kills;
+});
+
+// Configurações de vida do jogador (Mateus)
+const MAX_HEALTH = 100;
+const ENEMY_DAMAGE = 10;
+const DAMAGE_COOLDOWN = 1;
+
+let health = MAX_HEALTH;
+let invulnerability = 0;
+let gameOver = false;
+
+// Fundo da barra de vida (Mateus)
+k.add([
+    k.rect(220, 20),
+    k.pos(GAME_WIDTH - 240, 50),
+    k.color(100, 30, 30),
+    k.z(100),
+]);
+
+// Barra de vida do jogador (Mateus)
+const healthBar = k.add([
+    k.rect(220, 20),
+    k.pos(GAME_WIDTH - 240, 50),
+    k.color(50, 200, 80),
+    k.z(101),
+]);
+
+// Contador de vida (Mateus)
+const healthText = k.add([
+    k.text("Vida: 100/100", { size: 24 }),
+    k.pos(GAME_WIDTH - 240, 20),
+    k.color(255, 255, 255),
+    k.z(100),
+]);
+
+// Sistema de dano do jogador (Mateus)
+function takeDamage() {
+    if (invulnerability > 0 || gameOver) return;
+
+    health = Math.max(0, health - ENEMY_DAMAGE);
+    invulnerability = DAMAGE_COOLDOWN;
+
+    healthBar.width = 220 * health / MAX_HEALTH;
+    healthText.text = "Vida: " + health + "/100";
+
+    // Alteração da cor da barra
+    if (health <= 30) {
+        healthBar.color = k.rgb(220, 50, 50);
+    } else if (health <= 60) {
+        healthBar.color = k.rgb(240, 190, 40);
+    }
+
+    // Verificação da morte do jogador
+    if (health <= 0) {
+        gameOver = true;
+        k.go("game_over");
+    }
+}
+
+// Verificação de contato com os inimigos (Mateus)
+k.onUpdate(() => {
+    if (gameOver) return;
+
+    invulnerability = Math.max(
+        0, invulnerability - k.dt()
+    );
+
+    for (const enemy of k.get("enemy")) {
+        const dx = Math.abs(player.pos.x - enemy.pos.x);
+        const dy = Math.abs(player.pos.y - enemy.pos.y);
+
+        if (dx < 35 && dy < 35) {
+            takeDamage();
+            break;
+        }
+    }
+
+    // Efeito de piscar ao receber dano
+    if (invulnerability > 0) {
+        if (Math.floor(invulnerability * 12) % 2 === 0) {
+            playerIdle.opacity = 0;
+            playerWalk.opacity = 0;
+        }
+    }
+});
+
+// Tela provisória de derrota (Mateus)
+k.scene("game_over", () => {
+    k.add([
+        k.text("GAME OVER", { size: 64 }),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 80),
+        k.anchor("center"),
+        k.color(220, 50, 50),
+    ]);
+
+    k.add([
+        k.text("Eliminações: " + kills, { size: 32 }),
+        k.pos(k.center()),
+        k.anchor("center"),
+    ]);
+
+    k.add([
+        k.text("Pressione R para reiniciar", { size: 24 }),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 80),
+        k.anchor("center"),
+    ]);
+
+    k.onKeyPress("r", () => {
+        window.location.reload();
+    });
+});
+
