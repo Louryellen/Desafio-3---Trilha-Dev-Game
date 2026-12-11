@@ -18,15 +18,6 @@ document.body.style.overflow = "hidden";
 // Carregamento do cenário (Loury)
 k.loadSprite("arena", "./Sprites/mapa/arena.png");
 
-// Criação da arena (Loury)
-k.add([
-    k.sprite("arena"),
-    k.pos(0, 0),
-    k.anchor("topleft"),
-    k.scale(GAME_WIDTH / 1672, GAME_HEIGHT / 941),
-    k.z(-100),
-]);
-
 // Carregamento do personagem (Mateus)
 const SPRITE_PATH = "./Sprites/Dark_Hatman_Topdown_Character/Animations/";
 
@@ -51,6 +42,18 @@ k.loadSprite("skeleton_death", "./Sprites/Skeleton/death.png", {
     sliceX: 4,
     sliceY: 3,
 });
+
+// Cena principal do jogo (Mateus)
+k.scene("game", () => {
+
+// Criação da arena (Loury)
+k.add([
+    k.sprite("arena"),
+    k.pos(0, 0),
+    k.anchor("topleft"),
+    k.scale(GAME_WIDTH / 1672, GAME_HEIGHT / 941),
+    k.z(-100),
+]);
 
 // Criação do personagem e colisão (Mateus)
 const player = k.add([
@@ -833,12 +836,12 @@ function resultScreen(victory) {
 
     // Reinicio pelo botao (Mateus)
     restartButton.onClick(() => {
-        window.location.reload();
+        k.go("game");
     });
 
     // Reinicio pelo teclado (Mateus)
     k.onKeyPress("r", () => {
-        window.location.reload();
+        k.go("game");
     });
 
     k.add([
@@ -847,7 +850,19 @@ function resultScreen(victory) {
         k.anchor("center"),
         k.color(150, 145, 170),
     ]);
-}
+
+    // Retorno ao menu principal (Mateus)
+k.onKeyPress("escape", () => {
+    k.go("menu");
+});
+
+k.add([
+    k.text("ESC - Menu principal", { size: 18 }),
+    k.pos(GAME_WIDTH / 2, 640),
+    k.anchor("center"),
+    k.color(150, 145, 170),
+]);
+} //Fim da cena principal (Mateus)
 
 // Tela definitiva de derrota (Mateus)
 k.scene("game_over", () => {
@@ -859,4 +874,255 @@ k.scene("victory", () => {
     resultScreen(true);
 });
 
+}); 
+
+
+// Criacao de botoes do menu (Mateus)
+function menuButton(label, y, action) {
+    const button = k.add([
+        k.rect(320, 54),
+        k.pos(GAME_WIDTH / 2, y),
+        k.anchor("center"),
+        k.color(65, 45, 95),
+        k.outline(2, k.rgb(135, 100, 180)),
+        k.area(),
+        k.scale(1),
+        k.z(20),
+    ]);
+
+    k.add([
+        k.text(label, { size: 25 }),
+        k.pos(GAME_WIDTH / 2, y),
+        k.anchor("center"),
+        k.color(255, 255, 255),
+        k.z(21),
+    ]);
+
+    button.onUpdate(() => {
+        const hovered = button.isHovering();
+
+        button.color = hovered
+            ? k.rgb(120, 80, 170)
+            : k.rgb(65, 45, 95);
+
+        button.scale = k.vec2(
+            hovered ? 1.05 : 1
+        );
+    });
+
+    button.onClick(action);
+}
+
+// Fundo das telas do menu (Mateus)
+function menuBackground() {
+    k.add([
+        k.sprite("arena"),
+        k.pos(0, 0),
+        k.anchor("topleft"),
+        k.scale(
+            GAME_WIDTH / 1672,
+            GAME_HEIGHT / 941
+        ),
+        k.z(-100),
+    ]);
+
+    k.add([
+        k.rect(GAME_WIDTH, GAME_HEIGHT),
+        k.pos(0, 0),
+        k.color(12, 9, 20),
+        k.opacity(0.88),
+        k.z(-90),
+    ]);
+}
+
+// Menu principal (Mateus)
+k.scene("menu", () => {
+    menuBackground();
+
+    k.add([
+        k.text("NEVER RETRACE", { size: 76 }),
+        k.pos(GAME_WIDTH / 2, 100),
+        k.anchor("center"),
+        k.color(235, 225, 250),
+    ]);
+
+    k.add([
+        k.text(
+            "Nunca volte pelo mesmo caminho.",
+            { size: 24 }
+        ),
+        k.pos(GAME_WIDTH / 2, 170),
+        k.anchor("center"),
+        k.color(175, 145, 210),
+    ]);
+
+    // Personagem e sombras animadas (Mateus)
+    for (let i = 0; i < 4; i++) {
+        const character = k.add([
+            k.sprite("player_walk"),
+            k.pos(
+                GAME_WIDTH / 2 - 120 + i * 65,
+                285
+            ),
+            k.anchor("center"),
+            k.scale(2.5),
+            k.color(
+                i === 3 ? 255 : 120,
+                i === 3 ? 255 : 50,
+                i === 3 ? 255 : 180
+            ),
+            k.opacity(
+                i === 3 ? 1 : 0.2 + i * 0.2
+            ),
+            k.z(5 + i),
+        ]);
+
+        let menuAnimation = 0;
+
+        character.onUpdate(() => {
+            menuAnimation += k.dt();
+
+            character.frame =
+                (Math.floor(menuAnimation * 8) % 8)
+                * 4 + 2;
+        });
+    }
+
+    // Botao jogar (Mateus)
+    menuButton("JOGAR", 405, () => {
+        k.go("game");
+    });
+
+    // Botao de instrucoes (Mateus)
+    menuButton("COMO JOGAR", 475, () => {
+        k.go("instructions");
+    });
+
+    // Botao de creditos (Mateus)
+    menuButton("CREDITOS", 545, () => {
+        k.go("credits");
+    });
+
+    // Atalho para iniciar (Mateus)
+    k.onKeyPress("enter", () => {
+        k.go("game");
+    });
+
+    k.add([
+        k.text(
+            "Desenvolvido por Mateus e Loury",
+            { size: 20 }
+        ),
+        k.pos(GAME_WIDTH / 2, 650),
+        k.anchor("center"),
+        k.color(180, 165, 200),
+    ]);
+
+    k.add([
+        k.text("Versao 1.0", { size: 14 }),
+        k.pos(GAME_WIDTH - 20, GAME_HEIGHT - 20),
+        k.anchor("botright"),
+        k.color(130, 120, 150),
+    ]);
+});
+
+// Tela de instrucoes (Mateus)
+k.scene("instructions", () => {
+    menuBackground();
+
+    k.add([
+        k.text("COMO JOGAR", { size: 54 }),
+        k.pos(GAME_WIDTH / 2, 80),
+        k.anchor("center"),
+        k.color(210, 185, 245),
+    ]);
+
+    const instructions = [
+        "W, A, S, D - Movimente o personagem.",
+        "Os disparos acontecem automaticamente.",
+        "Elimine os esqueletos e evite o contato.",
+        "A cada 10 segundos surge uma nova sombra.",
+        "As sombras repetem seus movimentos anteriores.",
+        "Evite retornar pelo mesmo caminho.",
+        "Sobreviva durante 3 minutos para vencer.",
+    ];
+
+    instructions.forEach((line, index) => {
+        k.add([
+            k.text(line, { size: 25 }),
+            k.pos(
+                GAME_WIDTH / 2,
+                180 + index * 55
+            ),
+            k.anchor("center"),
+            k.color(230, 225, 240),
+        ]);
+    });
+
+    menuButton("VOLTAR", 625, () => {
+        k.go("menu");
+    });
+
+    k.onKeyPress("escape", () => {
+        k.go("menu");
+    });
+}); 
+
+// Tela de creditos (Mateus)
+k.scene("credits", () => {
+    menuBackground();
+
+    k.add([
+        k.text("CREDITOS", { size: 60 }),
+        k.pos(GAME_WIDTH / 2, 100),
+        k.anchor("center"),
+        k.color(210, 185, 245),
+    ]);
+
+    k.add([
+        k.text("NEVER RETRACE", { size: 38 }),
+        k.pos(GAME_WIDTH / 2, 200),
+        k.anchor("center"),
+    ]);
+
+    k.add([
+        k.text("Desenvolvedores", { size: 25 }),
+        k.pos(GAME_WIDTH / 2, 290),
+        k.anchor("center"),
+        k.color(180, 155, 210),
+    ]);
+
+    k.add([
+        k.text("Mateus Oliveira", { size: 32 }),
+        k.pos(GAME_WIDTH / 2, 350),
+        k.anchor("center"),
+    ]);
+
+    k.add([
+        k.text("Louryellen Costa", { size: 32 }),
+        k.pos(GAME_WIDTH / 2, 410),
+        k.anchor("center"),
+    ]);
+
+    k.add([
+        k.text(
+            "Desafio 3 - Trilha Dev Games",
+            { size: 22 }
+        ),
+        k.pos(GAME_WIDTH / 2, 500),
+        k.anchor("center"),
+        k.color(175, 160, 195),
+    ]);
+
+    menuButton("VOLTAR", 610, () => {
+        k.go("menu");
+    });
+
+    k.onKeyPress("escape", () => {
+        k.go("menu");
+    });
+});
+
+// Inicializacao do menu principal (Mateus)
+k.go("menu");
 
