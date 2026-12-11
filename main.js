@@ -237,7 +237,7 @@ function spawnEnemy() {
         const dx = player.pos.x - enemy.pos.x;
         const dy = player.pos.y - enemy.pos.y;
 
-        // Orientação dos esqueletos
+        // Orientação dos esqueletos (Loury)
         if (Math.abs(dx) > Math.abs(dy)) {
             enemy.animationRow = 1;
             visual.flipX = dx < 0;
@@ -246,7 +246,7 @@ function spawnEnemy() {
             visual.flipX = false;
         }
 
-        // Perseguição do jogador
+        // Perseguição do jogador (Loury)
         enemy.moveTo(player.pos, ENEMY_SPEED);
 
         // Sincronização do sprite com a colisão
