@@ -489,3 +489,136 @@ k.scene("game_over", () => {
     });
 });
 
+// Configurações das sombras (Loury)
+const SHADOW_INTERVAL = 10;
+const SHADOW_OPACITY = 0.55;
+const MAX_SHADOWS = 5;
+
+let playerHistory = [];
+let shadowCount = 0;
+
+// Registro dos movimentos do jogador (Loury)
+k.onUpdate(() => {
+    if (gameOver) return;
+
+    playerHistory.push({
+        x: player.pos.x,
+        y: player.pos.y,
+        moving: moving,
+        frame: currentFrame,
+        duration: k.dt(),
+    });
+});
+
+// Criação das sombras (Loury)
+function spawnShadow(history) {
+    if (history.length === 0) return;
+    if (shadowCount >= MAX_SHADOWS) return;
+
+    shadowCount++;
+
+    const shadow = k.add([
+        k.rect(40, 40),
+        k.pos(history[0].x, history[0].y),
+        k.anchor("center"),
+        k.opacity(0),
+        k.area(),
+        "shadow",
+    ]);
+
+    // Aparência da sombra (Loury)
+    const shadowIdle = k.add([
+        k.sprite("player_idle"),
+        k.pos(shadow.pos.x, shadow.pos.y),
+        k.anchor("center"),
+        k.scale(1.5),
+        k.color(70, 30, 110),
+        k.opacity(SHADOW_OPACITY),
+        k.z(9),
+    ]);
+
+    const shadowWalk = k.add([
+        k.sprite("player_walk"),
+        k.pos(shadow.pos.x, shadow.pos.y),
+        k.anchor("center"),
+        k.scale(1.5),
+        k.color(70, 30, 110),
+        k.opacity(0),
+        k.z(9),
+    ]);
+
+    let historyIndex = 0;
+    let replayTime = 0;
+
+    // Reprodução dos movimentos (Loury)
+    shadow.onUpdate(() => {
+        if (gameOver) return;
+
+        replayTime += k.dt();
+
+        while (
+            historyIndex < history.length - 1 &&
+            replayTime >= history[historyIndex].duration
+        ) {
+            replayTime -= history[historyIndex].duration;
+            historyIndex++;
+        }
+
+        const movement = history[historyIndex];
+
+        shadow.pos.x = movement.x;
+        shadow.pos.y = movement.y;
+
+        shadowIdle.pos.x = movement.x;
+        shadowIdle.pos.y = movement.y;
+
+        shadowWalk.pos.x = movement.x;
+        shadowWalk.pos.y = movement.y;
+
+        // Reprodução das animações (Loury)
+        if (movement.moving) {
+            shadowWalk.frame = movement.frame;
+            shadowWalk.opacity = SHADOW_OPACITY;
+            shadowIdle.opacity = 0;
+        } else {
+            shadowIdle.frame = movement.frame;
+            shadowIdle.opacity = SHADOW_OPACITY;
+            shadowWalk.opacity = 0;
+        }
+
+        // Reinício do percurso da sombra (Loury)
+        if (
+            historyIndex === history.length - 1 &&
+            replayTime >= movement.duration
+        ) {
+            historyIndex = 0;
+            replayTime = 0;
+        }
+    });
+}
+
+// Surgimento automático das sombras (Loury)
+k.loop(SHADOW_INTERVAL, () => {
+    if (gameOver) return;
+
+    if (shadowCount < MAX_SHADOWS) {
+        spawnShadow(playerHistory.slice());
+    }
+
+    playerHistory = [];
+});
+
+// Dano causado pelas sombras (Loury)
+k.onUpdate(() => {
+    if (gameOver) return;
+
+    for (const shadow of k.get("shadow")) {
+        const dx = Math.abs(player.pos.x - shadow.pos.x);
+        const dy = Math.abs(player.pos.y - shadow.pos.y);
+
+        if (dx < 40 && dy < 40) {
+            takeDamage();
+            break;
+        }
+    }
+});
