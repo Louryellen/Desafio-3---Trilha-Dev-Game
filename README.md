@@ -22,7 +22,7 @@ KAPLAY;
 Git e GitHub.
 
 Desenvolvedores:
-Mateus Oliveira
+Mateus Oliveira e
 Louryellen Costa
 
 Projeto:
