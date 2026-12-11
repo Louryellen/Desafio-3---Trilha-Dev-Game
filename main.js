@@ -45,3 +45,23 @@ const player = k.add([
     k.z(10),
     "player",
 ]);
+// Velocidade do personagem (Loury)
+const SPEED = 250;
+
+// Movimentação do jogador (Loury)
+k.onUpdate(() => {
+    const direction = k.vec2(0, 0);
+
+    if (k.isKeyDown("w")) direction.y -= 1;
+    if (k.isKeyDown("s")) direction.y += 1;
+    if (k.isKeyDown("a")) direction.x -= 1;
+    if (k.isKeyDown("d")) direction.x += 1;
+
+    if (direction.x !== 0 || direction.y !== 0) {
+        player.move(direction.unit().scale(SPEED));
+    }
+
+    // Limites da arena (Loury)
+    player.pos.x = k.clamp(player.pos.x, 20, k.width() - 20);
+    player.pos.y = k.clamp(player.pos.y, 20, k.height() - 20);
+});
