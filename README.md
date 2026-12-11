@@ -23,7 +23,7 @@ Git e GitHub.
 
 Desenvolvedores:
 Mateus Oliveira e
-Louryellen Costa
+Louryellen Costa.
 
 Projeto:
 Desenvolvido para o Desafio 3 da Trilha Dev Games.
