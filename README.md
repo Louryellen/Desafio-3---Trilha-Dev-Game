@@ -5,7 +5,7 @@ Sobre o jogo:
 Never Retrace é um jogo digital 2D de sobrevivência,
 desenvolvido como parte do Desafio 3 da Trilha Dev Games.
 O jogador precisa sobreviver em uma arena, enfrentar
-inimigos (esqueletos) e utilizar suas habilidades para permanecer
+inimigos (esqueletos e sua própria sombra) e utilizar suas habilidades para permanecer
 vivo até alcançar a vitória.
 
 Mecânicas
