@@ -28,6 +28,18 @@ k.loadSprite("player_walk",
 k.loadSprite("skeleton_walk", "./Sprites/Skeleton/walk.png", { sliceX: 4, sliceY: 3 });
 k.loadSprite("skeleton_death", "./Sprites/Skeleton/death.png", { sliceX: 4, sliceY: 3 });
 
+// Carregamento dos esqueletos (Loury)
+k.loadSprite("skeleton_walk", "./Sprites/Skeleton/walk.png", { sliceX: 4, sliceY: 3 });
+k.loadSprite("skeleton_death", "./Sprites/Skeleton/death.png", { sliceX: 4, sliceY: 3 });
+
+// Carregamento dos sons (Loury)
+k.loadSound("trilha", "./Sounds/trilhap.mp3");
+k.loadSound("sombra", "./Sounds/sombra.mp3");
+k.loadSound("morte", "./Sounds/morteprincipal.mp3");
+k.loadSound("esqueleto", "./Sounds/somesqueletos.mp3");
+
+// Funções auxiliares compartilhadas (Mateus e Loury)
+
 // Funções auxiliares compartilhadas (Mateus e Loury)
 function syncPosition(object, position) {
     object.pos.x = position.x;
@@ -98,6 +110,13 @@ k.scene("game", () => {
             % (moving ? 8 : 4)) * 4 + DIRECTIONS[facing];
         showAnimation(playerIdle, playerWalk, moving, currentFrame);
     });
+
+    // Trilha sonora da partida (Loury)
+    const music = k.play("trilha", {
+        loop: true,
+        volume: 0.3,
+    });
+
     // Configurações dos inimigos (Loury)
     const SKELETON_SCALE = 3;
     const SPAWN_INTERVAL = 0.8;
