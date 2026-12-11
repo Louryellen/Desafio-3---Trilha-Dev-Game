@@ -237,7 +237,7 @@ function spawnEnemy() {
         const dx = player.pos.x - enemy.pos.x;
         const dy = player.pos.y - enemy.pos.y;
 
-        // Orientação dos esqueletos
+        // Orientação dos esqueletos (Loury)
         if (Math.abs(dx) > Math.abs(dy)) {
             enemy.animationRow = 1;
             visual.flipX = dx < 0;
@@ -246,7 +246,7 @@ function spawnEnemy() {
             visual.flipX = false;
         }
 
-        // Perseguição do jogador
+        // Perseguição do jogador (Loury)
         enemy.moveTo(player.pos, ENEMY_SPEED);
 
         // Sincronização do sprite com a colisão
@@ -319,4 +319,62 @@ function shoot() {
 // Disparos automáticos (Mateus)
 k.loop(ATTACK_INTERVAL, () => {
     shoot();
+});
+
+// Contador de eliminações (Loury)
+let kills = 0;
+
+const killText = k.add([
+    k.text("Eliminações: 0", { size: 24 }),
+    k.pos(20, 20),
+    k.color(255, 255, 255),
+    k.z(100),
+]);
+
+// Morte dos esqueletos (Loury)
+function enemyDeath(enemy) {
+    const row = enemy.animationRow;
+
+    const death = k.add([
+        k.sprite("skeleton_death", { frame: row * 4 }),
+        k.pos(enemy.pos.x, enemy.pos.y),
+        k.anchor("center"),
+        k.scale(SKELETON_SCALE),
+        k.z(2),
+    ]);
+
+    death.flipX = enemy.visual.flipX;
+
+    // Animação de morte (Loury)
+    let deathTime = 0;
+
+    death.onUpdate(() => {
+        deathTime += k.dt();
+
+        const frame = Math.floor(deathTime * 8);
+
+        if (frame >= 4) {
+            k.destroy(death);
+            return;
+        }
+
+        death.frame = row * 4 + frame;
+    });
+
+    // Remoção do inimigo (Loury)
+    k.destroy(enemy.visual);
+    k.destroy(enemy);
+}
+
+// Colisão entre projéteis e inimigos (Loury)
+k.onCollide("bullet", "enemy", (bullet, enemy) => {
+    if (!bullet.exists() || !enemy.exists()) {
+        return;
+    }
+
+    k.destroy(bullet);
+    enemyDeath(enemy);
+
+    kills++;
+    killText.text = "Eliminações: " + kills;
 });
