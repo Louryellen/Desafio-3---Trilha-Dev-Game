@@ -28,17 +28,11 @@ k.loadSprite("player_walk",
 k.loadSprite("skeleton_walk", "./Sprites/Skeleton/walk.png", { sliceX: 4, sliceY: 3 });
 k.loadSprite("skeleton_death", "./Sprites/Skeleton/death.png", { sliceX: 4, sliceY: 3 });
 
-// Carregamento dos esqueletos (Loury)
-k.loadSprite("skeleton_walk", "./Sprites/Skeleton/walk.png", { sliceX: 4, sliceY: 3 });
-k.loadSprite("skeleton_death", "./Sprites/Skeleton/death.png", { sliceX: 4, sliceY: 3 });
-
 // Carregamento dos sons (Loury)
 k.loadSound("trilha", "./Sounds/trilhap.mp3");
 k.loadSound("sombra", "./Sounds/sombra.mp3");
-k.loadSound("morte", "./Sounds/morteprincipal.mp3");
+k.loadSound("morte", "./Sounds/mortepprincipal.mp3");
 k.loadSound("esqueleto", "./Sounds/somesqueletos.mp3");
-
-// Funções auxiliares compartilhadas (Mateus e Loury)
 
 // Funções auxiliares compartilhadas (Mateus e Loury)
 function syncPosition(object, position) {
@@ -67,7 +61,7 @@ function characterVisual(sprite, position, opacity, color = [255, 255, 255], z =
 }
 
 // Duração da partida (Loury)
-const MATCH_DURATION = 25;
+const MATCH_DURATION = 85;
 // Formatação do tempo (Loury)
 function formatTime(seconds) {
     const total = Math.ceil(seconds);
@@ -92,6 +86,7 @@ k.scene("game", () => {
     const DIRECTIONS = { down: 0, up: 1, left: 3, right: 2 };
     let facing = "down", moving = false, animationTime = 0, currentFrame = 0;
     k.onUpdate(() => {
+        if (gameOver) return;
         const direction = k.vec2(0, 0);
         if (k.isKeyDown("w")) { direction.y--; facing = "up"; }
         if (k.isKeyDown("s")) { direction.y++; facing = "down"; }
@@ -152,6 +147,7 @@ k.scene("game", () => {
         let enemyAnimationTime = 0;
         // Perseguição e animação dos esqueletos (Mateus)
         enemy.onUpdate(() => {
+            if (gameOver) return;
             const dx = player.pos.x - enemy.pos.x;
             const dy = player.pos.y - enemy.pos.y;
             // Orientação dos esqueletos (Loury)
@@ -181,7 +177,7 @@ k.scene("game", () => {
         }
     });
     // Configurações dos disparos (Mateus)
-    const ATTACK_INTERVAL = 1.5;
+    const ATTACK_INTERVAL =  0.8;
     const BULLET_SPEED = 400;
     // Identificação do inimigo mais próximo (Mateus)
     function getNearestEnemy() {
@@ -199,6 +195,7 @@ k.scene("game", () => {
     }
     // Criação dos projéteis (Mateus)
     function shoot() {
+        if (gameOver) return;
         const target = getNearestEnemy();
         if (!target) return;
         const difference = target.pos.sub(player.pos);
@@ -216,6 +213,8 @@ k.scene("game", () => {
     const killText = k.add([ k.text("Eliminações: 0", { size: 24 }), k.pos(20, 20), k.color(255, 255, 255), k.z(100), ]);
     // Morte dos esqueletos (Loury)
     function enemyDeath(enemy) {
+        // Efeito sonoro (Mateus)
+        k.play("esqueleto", { volume: 0.25 });
         const row = enemy.animationRow;
         const death = k.add([
             k.sprite("skeleton_death", { frame: row * 4 }), k.pos(enemy.pos.x, enemy.pos.y), k.anchor("center"),
@@ -239,6 +238,7 @@ k.scene("game", () => {
     }
     // Colisão entre projéteis e inimigos (Loury)
     k.onCollide("bullet", "enemy", (bullet, enemy) => {
+        if (gameOver) return;
         if (!bullet.exists() || !enemy.exists()) return;
         k.destroy(bullet);
         enemyDeath(enemy);
@@ -269,9 +269,23 @@ k.scene("game", () => {
         healthText.text = "Vida: " + health + "/100";
         if (health <= 30) healthBar.color = k.rgb(220, 50, 50);
         else if (health <= 60) healthBar.color = k.rgb(240, 190, 40);
+        // Sequência de morte do personagem (Mateus)
         if (health <= 0) {
             gameOver = true;
-            k.go("game_over", { kills, health, elapsedTime });
+            music.stop();
+            playerIdle.opacity = 0;
+            playerWalk.opacity = 0;
+            k.get("bullet").forEach(bullet => k.destroy(bullet));
+            // Transição independente do evento de áudio (Mateus)
+            k.wait(2, () => {
+                k.go("game_over", { kills, health, elapsedTime });
+            });
+            // Efeito sonoro de morte (Loury)
+            try {
+                k.play("morte", { volume: 1, loop: false });
+            } catch (error) {
+                console.warn("Erro ao reproduzir o som da morte:", error);
+            }
         }
     }
     // Verificação de contato com os inimigos (Mateus)
@@ -302,6 +316,7 @@ k.scene("game", () => {
     let shadowTime = 0, historyTimer = 0;
     // Criação das sombras (Loury)
     function spawnShadow(delay) {
+        k.play("sombra", { volume: 0.5 }); // Audio (Loury)
         const shadow = k.add([
             k.rect(40, 40), k.pos(player.pos.x, player.pos.y), k.anchor("center"), k.opacity(0), k.area(), "shadow",
         ]);
@@ -355,11 +370,12 @@ k.scene("game", () => {
             }
         }
     });
+    
     // Estado do temporizador (Loury)
     let elapsedTime = 0;
     let remainingTime = MATCH_DURATION;
     // Cronômetro da partida (Loury)
-    const timerText = addText("03:00", 36, GAME_WIDTH / 2, 20, [255, 255, 255], "top", 100);
+    const timerText = addText(formatTime(MATCH_DURATION), 36, GAME_WIDTH / 2, 20, [255, 255, 255], "top", 100);
     // Objetivo da partida (Loury)
     addText("Sobreviva!", 18, GAME_WIDTH / 2, 65, [200, 200, 200], "top", 100);
     // Atualização do temporizador (Loury)
@@ -377,6 +393,7 @@ k.scene("game", () => {
         // Vitória ao terminar o tempo (Loury)
         if (remainingTime <= 0) {
             gameOver = true;
+            music.stop(); // Audio (Loury)
             k.go("victory", { kills, health, elapsedTime });
         }
     });
@@ -462,7 +479,7 @@ function menuBackground() {
 k.scene("menu", () => {
     menuBackground();
     addText("NEVER RETRACE", 76, GAME_WIDTH / 2, 100, [235, 225, 250]);
-    addText("Nunca volte pelo mesmo caminho.", 24, GAME_WIDTH / 2, 170, [175, 145, 210]);
+    addText("Seu maior inimigo é seu passado.", 24, GAME_WIDTH / 2, 170, [175, 145, 210]);
     // Personagem e sombras animadas (Mateus)
     for (let i = 0; i < 4; i++) {
         const character = k.add([
@@ -484,7 +501,7 @@ k.scene("menu", () => {
     menuButton("CREDITOS", 545, () => k.go("credits"));
     // Atalho para iniciar (Mateus)
     k.onKeyPress("enter", () => k.go("game"));
-    addText("Desenvolvido por Mateus e Loury", 20, GAME_WIDTH / 2, 650, [180, 165, 200]);
+    addText("2026 | KAPLAY", 20, GAME_WIDTH / 2, 650, [180, 165, 200]);
     addText("Versao 1.0", 14, GAME_WIDTH - 20, GAME_HEIGHT - 20, [130, 120, 150], "botright");
 });
 
@@ -499,7 +516,7 @@ k.scene("instructions", () => {
         "A cada 10 segundos surge uma nova sombra.",
         "As sombras repetem seus movimentos anteriores.",
         "Evite retornar pelo mesmo caminho.",
-        "Sobreviva durante 3 minutos para vencer.",
+        "Sobreviva durante " + MATCH_DURATION + " segundos para vencer.",
     ];
     instructions.forEach((line, index) => {
         addText(line, 25, GAME_WIDTH / 2, 180 + index * 55, [230, 225, 240]);
@@ -511,15 +528,29 @@ k.scene("instructions", () => {
 // Tela de creditos (Mateus)
 k.scene("credits", () => {
     menuBackground();
-    addText("CREDITOS", 60, GAME_WIDTH / 2, 100, [210, 185, 245]);
-    addText("NEVER RETRACE", 38, GAME_WIDTH / 2, 200);
-    addText("Desenvolvedores", 25, GAME_WIDTH / 2, 290, [180, 155, 210]);
-    addText("Mateus Oliveira", 32, GAME_WIDTH / 2, 350);
-    addText("Louryellen Costa", 32, GAME_WIDTH / 2, 410);
-    addText("Desafio 3 - Trilha Dev Games", 22, GAME_WIDTH / 2, 500, [175, 160, 195]);
-    menuButton("VOLTAR", 610, () => k.go("menu"));
+    // Titulo
+    addText("CREDITOS", 48, GAME_WIDTH / 2, 55, [210, 185, 245]);
+    addText("NEVER RETRACE", 30, GAME_WIDTH / 2, 110);
+    // Desenvolvedores
+    addText("DESENVOLVIMENTO", 24, GAME_WIDTH / 2, 175, [180, 155, 210]);
+    addText("Mateus Oliveira e Louryellen Costa", 25, GAME_WIDTH / 2, 210);
+    // Recursos graficos
+    addText("RECURSOS GRAFICOS", 24, GAME_WIDTH / 2, 275, [180, 155, 210]);
+    addText("Cenário da arena - itch.io", 20, GAME_WIDTH / 2, 310);
+    addText("Dark Hatman Topdown Character - itch.io", 20, GAME_WIDTH / 2, 340);
+    addText("Skeleton Character Sprites - itch.io", 20, GAME_WIDTH / 2, 370);
+    // Efeitos sonoros
+    addText("EFEITOS SONOROS", 24, GAME_WIDTH / 2, 425, [180, 155, 210]);
+    addText("Universfield, Game Studio e Dragon-Studio", 20, GAME_WIDTH / 2, 460);
+    addText("Pixabay", 17, GAME_WIDTH / 2, 485, [160, 150, 180]);
+    // Trilha sonora
+    addText("TRILHA SONORA ORIGINAL DO JOGO", 24, GAME_WIDTH / 2, 530, [180, 155, 210]);
+    addText("Hiran Vinodya - Pixabay", 20, GAME_WIDTH / 2, 565);
+    // Identificacao do projeto
+    addText("Desafio 3 - Trilha Dev Games", 18, GAME_WIDTH / 2, 610, [175, 160, 195]);
+    // Retorno ao menu
+    menuButton("VOLTAR", 665, () => k.go("menu"));
     k.onKeyPress("escape", () => k.go("menu"));
 });
-
 // Inicializacao do menu principal (Mateus)
 k.go("menu");
