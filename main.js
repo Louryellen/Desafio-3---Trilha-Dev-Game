@@ -473,33 +473,6 @@ k.onUpdate(() => {
     }
 });
 
-// Tela provisória de derrota (Mateus)
-k.scene("game_over", () => {
-    k.add([
-        k.text("GAME OVER", { size: 64 }),
-        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 80),
-        k.anchor("center"),
-        k.color(220, 50, 50),
-    ]);
-
-    k.add([
-        k.text("Eliminações: " + kills, { size: 32 }),
-        k.pos(k.center()),
-        k.anchor("center"),
-    ]);
-
-    k.add([
-        k.text("Pressione R para reiniciar", { size: 24 }),
-        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 80),
-        k.anchor("center"),
-    ]);
-
-    k.onKeyPress("r", () => {
-        window.location.reload();
-    });
-});
-
-
  // Configurações das sombras (Loury)
 const SHADOW_INTERVAL = 10;
 const SHADOW_OPACITY = 0.55;
@@ -660,7 +633,7 @@ k.onUpdate(() => {
     }
 });
 // Configurações do temporizador (Loury)
-const MATCH_DURATION = 180;
+const MATCH_DURATION = 100;
 
 let elapsedTime = 0;
 let remainingTime = MATCH_DURATION;
@@ -729,34 +702,161 @@ k.onUpdate(() => {
     }
 });
 
-// Tela provisória de vitória (Loury)
-k.scene("victory", () => {
+
+// Interface de encerramento da partida (Loury)
+function resultScreen(victory) {
+
+    const accent = victory
+        ? k.rgb(222, 180, 91)
+        : k.rgb(212, 80, 89);
+
+    // Fundo da tela (Loury)
     k.add([
-        k.text("VITORIA!", { size: 64 }),
-        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 100),
+        k.rect(GAME_WIDTH, GAME_HEIGHT),
+        k.pos(0, 0),
+        k.color(12, 10, 20),
+        k.z(-10),
+    ]);
+
+    // Painel de resultados (Loury)
+    k.add([
+        k.rect(620, 620),
+        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2),
         k.anchor("center"),
-        k.color(50, 220, 100),
+        k.color(25, 22, 35),
+        k.outline(2, accent),
+    ]);
+
+    // Nome do jogo (Loury)
+    k.add([
+        k.text("NEVER RETRACE", { size: 24 }),
+        k.pos(GAME_WIDTH / 2, 90),
+        k.anchor("center"),
+        k.color(170, 165, 185),
+    ]);
+
+    // Resultado da partida (Loury)
+    k.add([
+        k.text(victory ? "VITORIA!" : "DERROTA", {
+            size: 64,
+        }),
+        k.pos(GAME_WIDTH / 2, 165),
+        k.anchor("center"),
+        k.color(accent),
+    ]);
+
+    // Mensagem de encerramento (Loury)
+    k.add([
+        k.text(
+            victory
+                ? "Voce escapou do seu passado."
+                : "Seu passado alcancou voce.",
+            { size: 22 }
+        ),
+        k.pos(GAME_WIDTH / 2, 225),
+        k.anchor("center"),
+        k.color(200, 195, 210),
+    ]);
+
+    // Linha divisoria (Loury)
+    k.add([
+        k.rect(480, 2),
+        k.pos(GAME_WIDTH / 2, 265),
+        k.anchor("center"),
+        k.color(70, 65, 85),
+    ]);
+
+    // Tempo de sobrevivencia (Loury)
+    k.add([
+        k.text("Tempo de sobrevivencia", { size: 22 }),
+        k.pos(GAME_WIDTH / 2, 305),
+        k.anchor("center"),
+        k.color(180, 175, 195),
     ]);
 
     k.add([
-        k.text("Voce sobreviveu!", { size: 32 }),
-        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20),
+        k.text(
+            formatTime(Math.min(elapsedTime, MATCH_DURATION)),
+            { size: 48 }
+        ),
+        k.pos(GAME_WIDTH / 2, 355),
         k.anchor("center"),
+        k.color(255, 255, 255),
+    ]);
+
+    // Estatisticas da partida (Loury)
+    k.add([
+        k.text("Eliminacoes: " + kills, { size: 25 }),
+        k.pos(GAME_WIDTH / 2 - 140, 435),
+        k.anchor("center"),
+        k.color(230, 230, 240),
     ]);
 
     k.add([
-        k.text("Eliminações: " + kills, { size: 28 }),
-        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40),
+        k.text("Vida: " + health + "%", { size: 25 }),
+        k.pos(GAME_WIDTH / 2 + 140, 435),
         k.anchor("center"),
+        k.color(230, 230, 240),
     ]);
 
-    k.add([
-        k.text("Pressione R para reiniciar", { size: 24 }),
-        k.pos(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 110),
+    // Botao de reiniciar (Loury)
+    const restartButton = k.add([
+        k.rect(380, 60),
+        k.pos(GAME_WIDTH / 2, 545),
         k.anchor("center"),
+        k.color(accent),
+        k.area(),
+        k.scale(1),
+        k.z(10),
     ]);
 
+    const restartText = k.add([
+        k.text("JOGAR NOVAMENTE", { size: 24 }),
+        k.pos(GAME_WIDTH / 2, 545),
+        k.anchor("center"),
+        k.color(15, 12, 20),
+        k.z(11),
+    ]);
+
+    // Efeito ao passar o mouse (Mateus)
+    restartButton.onUpdate(() => {
+        const hovered = restartButton.isHovering();
+
+        restartButton.scale = k.vec2(
+            hovered ? 1.05 : 1
+        );
+
+        restartText.color = hovered
+            ? k.rgb(255, 255, 255)
+            : k.rgb(15, 12, 20);
+    });
+
+    // Reinicio pelo botao (Mateus)
+    restartButton.onClick(() => {
+        window.location.reload();
+    });
+
+    // Reinicio pelo teclado (Mateus)
     k.onKeyPress("r", () => {
         window.location.reload();
     });
+
+    k.add([
+        k.text("Pressione R para reiniciar", { size: 18 }),
+        k.pos(GAME_WIDTH / 2, 610),
+        k.anchor("center"),
+        k.color(150, 145, 170),
+    ]);
+}
+
+// Tela definitiva de derrota (Mateus)
+k.scene("game_over", () => {
+    resultScreen(false);
 });
+
+// Tela definitiva de vitoria (Mateus)
+k.scene("victory", () => {
+    resultScreen(true);
+});
+
+
